@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "友だちの参加を待ってください",
   "race.rowsOf": "{name}：{max} 行中 {n} 行",
   "race.solvedTag": "正解した",
+  "offer.play": "日本語で遊ぶ",
 };
 
 export default messages;

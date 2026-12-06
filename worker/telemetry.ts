@@ -15,6 +15,7 @@
 import { accessEnabled, verifyAccess, type AccessEnv } from './access';
 import { BUILT, COMMIT, COMMIT_URL, REPO_URL } from '../shared/version';
 import { BadBody, readText } from './http';
+import { isForeignViolation } from '../shared/noise';
 
 export interface TelemetryEnv extends AccessEnv {
   DB: D1Database;
@@ -353,7 +354,9 @@ export async function handleTelemetry(request: Request, env: TelemetryEnv, json:
         ? [{ type: 'csp-violation', body: (parsed as Record<string, Record<string, unknown>>)['csp-report'] }]
         : [];
     const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
-    const rows: Row[] = reports.filter(isObject).slice(0, MAX_EVENTS).map((r) => {
+    // CSP reports for something injected into the page (shared/noise.ts) are dropped.
+    const ours = reports.filter(isObject).filter((r) => !(r.type === 'csp-violation' && isObject(r.body) && isForeignViolation(r.body)));
+    const rows: Row[] = ours.slice(0, MAX_EVENTS).map((r) => {
       const b = isObject(r.body) ? r.body : {};
       const summary =
         str(b.message, 300) ??
@@ -538,6 +541,8 @@ export async function usage(db: D1Database, days: number) {
     browsers: pv('browser'),
     devices: pv('device'),
     launch: pv("json_extract(detail, '$.launch')"),
+    // Days since the browser last opened the game (src/telemetry.ts returnBand).
+    returning: pv("json_extract(detail, '$.back')"),
     installed: pv("CASE json_extract(detail, '$.installed') WHEN 1 THEN 'installed app' ELSE 'browser tab' END"),
     languages: pv("json_extract(detail, '$.langs[0]')"),
     screens: pv("json_extract(detail, '$.screen')", 15),

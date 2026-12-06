@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Bir arkadaşın katılmasını bekle",
   "race.rowsOf": "{name}: {max} satırdan {n}",
   "race.solvedTag": "kelimeyi buldu",
+  "offer.play": "Türkçe oyna",
 };
 
 export default messages;

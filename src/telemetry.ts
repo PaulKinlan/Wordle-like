@@ -4,6 +4,8 @@
 // personal: no ids, no letters typed, page paths without query strings.
 import { COMMIT } from '../shared/version';
 import { debugLog } from './debug';
+import { returnBand } from '../shared/visits';
+import { isForeignSource, isForeignViolation, isInjectedStack, isOpaqueError } from '../shared/noise';
 
 interface Event {
   kind: 'vital' | 'error' | 'rejection' | 'csp' | 'report' | 'resource' | 'pageview' | 'action';
@@ -76,11 +78,25 @@ function observe(type: string, cb: (entries: PerformanceEntry[]) => void, opts: 
 
 /** Core Web Vitals, measured the same way as Google's web-vitals library (simplified). */
 function watchVitals() {
+  // A page opened in a background tab (or restored by the browser while out
+  // of sight) can take 10 seconds or more to "load" without anyone waiting:
+  // its load timings say nothing about what players see, so like Google's
+  // web-vitals library, only count load timings for pages that were visible.
+  const visibility = performance.getEntriesByType?.('visibility-state') ?? [];
+  let hiddenAt = document.visibilityState === 'hidden' || visibility[0]?.name === 'hidden' ? 0 : Infinity;
+  addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Math.min(hiddenAt, performance.now());
+  }, true);
+  const seen = (at: number) => at < hiddenAt;
+
   // TTFB and FCP are known early.
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (nav && nav.responseStart > 0) add({ kind: 'vital', name: 'TTFB', value: Math.round(nav.responseStart) });
+  if (nav && nav.responseStart > 0 && seen(nav.responseStart)) {
+    // How the page came: a fresh load, a reload or back/forward, and whether the service worker answered.
+    add({ kind: 'vital', name: 'TTFB', value: Math.round(nav.responseStart), detail: { nav: nav.type, sw: nav.workerStart > 0 } });
+  }
   observe('paint', (entries) => {
-    for (const e of entries) if (e.name === 'first-contentful-paint') add({ kind: 'vital', name: 'FCP', value: Math.round(e.startTime) });
+    for (const e of entries) if (e.name === 'first-contentful-paint' && seen(e.startTime)) add({ kind: 'vital', name: 'FCP', value: Math.round(e.startTime) });
   });
 
   // LCP: the last candidate before the first input or the page being hidden.
@@ -88,7 +104,7 @@ function watchVitals() {
   let lcpEl = '';
   observe('largest-contentful-paint', (entries) => {
     const last = entries.at(-1) as PerformanceEntry & { element?: Element | null };
-    if (!last) return;
+    if (!last || !seen(last.startTime)) return;
     lcp = last.startTime;
     const el = last.element;
     lcpEl = el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.classList[0] ? `.${el.classList[0]}` : ''}` : '';
@@ -155,6 +171,8 @@ function watchErrors() {
       add({ kind: 'resource', name: t.tagName.toLowerCase(), message: (t as HTMLImageElement).src || (t as HTMLLinkElement).href });
       return;
     }
+    // Not ours: an extension's or the browser's own script (see shared/noise.ts).
+    if (isOpaqueError(e.message, e.filename) || isForeignSource(e.filename) || isInjectedStack(e.error?.stack)) return;
     add({
       kind: 'error',
       name: e.error?.name ?? 'Error',
@@ -164,6 +182,7 @@ function watchErrors() {
   }, true);
   addEventListener('unhandledrejection', (e) => {
     const r = e.reason;
+    if (r instanceof Error && isInjectedStack(r.stack)) return;
     add({
       kind: 'rejection',
       name: r instanceof Error ? r.name : typeof r,
@@ -175,6 +194,7 @@ function watchErrors() {
     // Our only Trusted Types policy is 'sw'. Any other name comes from a browser
     // extension or the browser itself (Safari's decodeHTMLEntitiesPolicy), not us.
     if (e.effectiveDirective === 'trusted-types' && e.sample !== 'sw') return;
+    if (isForeignViolation({ blockedURL: e.blockedURI, effectiveDirective: e.effectiveDirective, sourceFile: e.sourceFile, sample: e.sample })) return;
     add({
       kind: 'csp',
       name: e.effectiveDirective,
@@ -218,6 +238,19 @@ function watchEngagement() {
   }, true); // capture: runs before the flush listener
 }
 
+function lastVisitBand(): string | undefined {
+  const KEY = 'letterly:v1:last-visit';
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  try {
+    const band = returnBand(localStorage.getItem(KEY), today);
+    localStorage.setItem(KEY, today);
+    return band;
+  } catch {
+    return undefined; // storage blocked: unknown rather than "new"
+  }
+}
+
 /** One page view: where the visit came from, and how the app was opened. */
 function pageview() {
   const params = new URLSearchParams(location.search);
@@ -244,6 +277,7 @@ function pageview() {
             ? 'shared-result'
             : (params.get('play') ?? (installed ? 'app' : 'web')),
       installed,
+      back: lastVisitBand(),
       langs: navigator.languages?.slice(0, 3),
       screen: `${screen.width}x${screen.height}`,
       dark: matchMedia('(prefers-color-scheme: dark)').matches,

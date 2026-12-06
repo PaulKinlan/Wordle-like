@@ -205,6 +205,9 @@ const en = {
   'race.needPlayers': 'Wait for a friend to join',
   'race.rowsOf': '{name}: {n} of {max} rows',
   'race.solvedTag': 'found the word',
+  // Offered once to a new player whose phone is set to another language we
+  // have. Each locale names itself: shown in that language, not the current one.
+  'offer.play': 'Play in English',
 };
 
 export type MessageKey = keyof typeof en;

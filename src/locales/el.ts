@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Περίμενε να μπει ένας φίλος",
   "race.rowsOf": "{name}: {n} από {max} σειρές",
   "race.solvedTag": "βρήκε τη λέξη",
+  "offer.play": "Παίξε στα ελληνικά",
 };
 
 export default messages;

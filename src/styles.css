@@ -632,6 +632,16 @@ body:not(.typing) .row.active .tile.cursor {
   -webkit-user-select: none;
 }
 
+/* iPhone and iPad: Safari won't let you type into a field that can't be
+   selected, so there the field must stay selectable (the floating cursor
+   handle that user-select hides is an Android thing). */
+@supports (-webkit-touch-callout: none) {
+  .entry {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
 .board-wrap {
   cursor: text;
 }
@@ -2047,4 +2057,9 @@ install[hidden],
   font-size: 38px;
   font-weight: 700;
   text-wrap: balance;
+}
+
+/* How to play, first visit: "Auf Deutsch spielen" for a phone set to German. */
+.lang-offer {
+  margin: 0;
 }

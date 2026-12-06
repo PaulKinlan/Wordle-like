@@ -314,6 +314,7 @@ function usageSection(u) {
     ['referrers', 'referrers'],
     ['campaigns', 'campaigns'],
     ['launch', 'launch'],
+    ['returning', 'returning'],
     ['pages', 'pages'],
     ['countries', 'countries'],
     ['languages', 'languages'],
@@ -323,7 +324,7 @@ function usageSection(u) {
     ['screens', 'screens'],
     ['connection', 'connection'],
   ]) {
-    breakdown(id, (u[key] ?? []).map((r) => (r.k === '(none)' && key === 'referrers' ? { ...r, k: 'direct or unknown' } : r)));
+    breakdown(id, (u[key] ?? []).map((r) => (r.k === '(none)' && key === 'referrers' ? { ...r, k: 'direct or unknown' } : r.k === '(none)' && key === 'returning' ? { ...r, k: 'not recorded' } : r)));
   }
   breakdown('theme', [...u.theme, ...u.reducedMotion.map((r) => ({ ...r, k: `motion: ${r.k}` }))]);
   breakdown('actions', u.actions, 'Times');

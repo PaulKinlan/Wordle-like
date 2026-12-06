@@ -187,6 +187,7 @@ const messages: Messages = {
   "race.needPlayers": "Wacht tot er een vriend meedoet",
   "race.rowsOf": "{name}: {n} van {max} rijen",
   "race.solvedTag": "heeft het woord gevonden",
+  "offer.play": "Speel in het Nederlands",
 };
 
 export default messages;

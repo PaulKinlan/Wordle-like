@@ -32,6 +32,22 @@ export interface ChangeDay {
 
 export const CHANGELOG: ChangeDay[] = [
   {
+    date: '2026-12-06',
+    entries: [
+      {
+        title: 'Play in your own language from the start',
+        text: "If your phone is set to a language we have words for, How to play now opens with a button to play in it, like Auf Deutsch spielen. One tap switches both the words and the menus. English is still the default if you don't tap it.",
+        prs: [45],
+      },
+      {
+        title: 'Typing fixes on iPhone and Samsung phones',
+        text: "On iPhone and iPad, tapping the board should now reliably let you type. On older Samsung Internet, the game no longer stops working after a message pops up.",
+        prs: [45],
+      },
+    ],
+    behind: 'The error log ignores browser extensions, slow-load timings skip pages opened in a background tab, and the stats can now see players coming back.',
+  },
+  {
     date: '2026-11-15',
     entries: [
       {

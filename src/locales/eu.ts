@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Itxaron lagun bat batu arte",
   "race.rowsOf": "{name}: {n}/{max} errenkada",
   "race.solvedTag": "hitza aurkitu du",
+  "offer.play": "Jokatu euskaraz",
 };
 
 export default messages;

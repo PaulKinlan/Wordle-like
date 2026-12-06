@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Espera que s'hi uneixi un amic",
   "race.rowsOf": "{name}: {n} de {max} files",
   "race.solvedTag": "ha trobat la paraula",
+  "offer.play": "Juga en català",
 };
 
 export default messages;

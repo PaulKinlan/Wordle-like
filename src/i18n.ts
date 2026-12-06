@@ -75,6 +75,16 @@ export async function setUiLanguage(code: string): Promise<void> {
   document.documentElement.lang = currentCode;
 }
 
+/** One message in another interface language, without switching to it. */
+export async function messageIn(code: string, key: MessageKey): Promise<string> {
+  try {
+    const messages = code === 'en' || !loaders[code] ? en : (await loaders[code]()).default;
+    return messages[key] ?? en[key];
+  } catch {
+    return en[key];
+  }
+}
+
 /** A message with {placeholders} filled in. */
 export function t(key: MessageKey, vars: Record<string, string | number> = {}): string {
   const text = current[key] ?? en[key];

@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Fuirich gus an tig caraid a-steach",
   "race.rowsOf": "{name}: {n} à {max} sreathan",
   "race.solvedTag": "lorg iad am facal",
+  "offer.play": "Cluich sa Ghàidhlig",
 };
 
 export default messages;
