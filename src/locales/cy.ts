@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Arhoswch i ffrind ymuno",
   "race.rowsOf": "{name}: {n} o {max} rhes",
   "race.solvedTag": "wedi cael y gair",
+  "offer.play": "Chwarae yn Gymraeg",
 };
 
 export default messages;

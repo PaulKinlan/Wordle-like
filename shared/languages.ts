@@ -100,3 +100,15 @@ export function orderLanguages(
   for (const s of supported) if (!out.includes(s)) out.push(s);
   return out;
 }
+
+/**
+ * The language to offer a new player instead of English: the device's main
+ * language (the first in navigator.languages), when we have words for it.
+ * Only the first: a phone set to English with Welsh as a second language
+ * stays in English without being asked.
+ */
+export function suggestedLanguage(preferred: readonly string[], supported: readonly string[]): string | null {
+  const first = preferred[0]?.toLowerCase().split('-')[0];
+  if (!first || first === 'en') return null;
+  return supported.includes(first) ? first : null;
+}

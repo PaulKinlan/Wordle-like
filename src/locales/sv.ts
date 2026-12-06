@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Vänta tills en vän går med",
   "race.rowsOf": "{name}: {n} av {max} rader",
   "race.solvedTag": "hittade ordet",
+  "offer.play": "Spela på svenska",
 };
 
 export default messages;

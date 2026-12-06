@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "친구가 들어올 때까지 기다리세요",
   "race.rowsOf": "{name}: {max}줄 중 {n}줄",
   "race.solvedTag": "단어를 찾음",
+  "offer.play": "한국어로 플레이",
 };
 
 export default messages;

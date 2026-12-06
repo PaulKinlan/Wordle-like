@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Gortozit ma teuio ur mignon",
   "race.rowsOf": "{name}: {n} linenn war {max}",
   "race.solvedTag": "en deus kavet ar ger",
+  "offer.play": "C'hoari e brezhoneg",
 };
 
 export default messages;

@@ -187,6 +187,7 @@ const messages: Messages = {
   "race.needPlayers": "Attendez qu'un ami vous rejoigne",
   "race.rowsOf": "{name} : {n} lignes sur {max}",
   "race.solvedTag": "a trouvé le mot",
+  "offer.play": "Jouer en français",
 };
 
 export default messages;

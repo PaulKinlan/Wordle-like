@@ -197,6 +197,7 @@ const messages: Messages = {
   "race.needPlayers": "Fan go dtagann cara isteach",
   "race.rowsOf": "{name}: {n} as {max} sraith",
   "race.solvedTag": "d'aimsigh sé/sí an focal",
+  "offer.play": "Imir as Gaeilge",
 };
 
 export default messages;

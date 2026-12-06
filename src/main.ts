@@ -1,11 +1,11 @@
 import './styles.css';
 import { dailyNumber, localDate } from '../shared/daily';
 import { checkHardMode, normalizeWord, type HardModeViolation } from '../shared/game';
-import { DEFAULT_LANGUAGE, getLanguage, LANGUAGES, orderLanguages } from '../shared/languages';
+import { DEFAULT_LANGUAGE, getLanguage, LANGUAGES, orderLanguages, suggestedLanguage } from '../shared/languages';
 import { api, ApiError } from './api';
 import { Board, onTrackerUpdate, renderTracker, setTileLocale, setTypingHints, toUpper } from './board';
 import { OnScreenKeyboard } from './osk';
-import { fillRich, pageVars, setUiLanguage, t, translatePage, uiLang, UI_LANGUAGES } from './i18n';
+import { fillRich, messageIn, pageVars, setUiLanguage, t, translatePage, uiLang, UI_LANGUAGES } from './i18n';
 import { keyboardLanguageHints, NativeEntry } from './keyboard';
 import { RaceClient } from './race';
 import { initDebug, openDebug } from './debug';
@@ -70,11 +70,20 @@ const pathLang = pageLang && getLanguage(pageLang) ? pageLang : null;
 let lang = settings.lang ?? pathLang ?? DEFAULT_LANGUAGE;
 const words = new Map<string, Set<string>>();
 
+// Where new players get stuck: the board was tapped (the field got focus),
+// then the first letter arrived. Once per visit each, so it costs little.
+let typedOnce = false;
+els.input.addEventListener('focus', () => track('field_focus'), { once: true });
+
 const entry = new NativeEntry({
   input: els.input,
   form: els.form,
   normalize: (text) => normalizeWord(text, lang),
   onChange: (letters) => {
+    if (!typedOnce && letters) {
+      typedOnce = true;
+      track('first_letter');
+    }
     if (race.isActive) return race.onLetters(letters);
     current = letters;
     draw();
@@ -399,6 +408,25 @@ function formatDate(date?: string) {
   return formatted.text;
 }
 
+/**
+ * Closes a popover if it's open. Older Samsung Internet has popovers but not
+ * the :popover-open selector (matches() throws), so fall back to trying.
+ */
+function closePopover(el: HTMLElement) {
+  let open = true;
+  try {
+    open = el.matches(':popover-open');
+  } catch {
+    /* selector unknown: try to hide anyway */
+  }
+  if (!open) return;
+  try {
+    el.hidePopover();
+  } catch {
+    /* already hidden */
+  }
+}
+
 let toastTimer: number | undefined;
 function toast(message: string, ms = 1600) {
   const el = els.toast;
@@ -408,14 +436,14 @@ function toast(message: string, ms = 1600) {
     // Re-open so it lands above any dialog opened since; place it at the top of the board area.
     const top = el.parentElement?.getBoundingClientRect().top ?? 0;
     el.style.setProperty('--toast-top', `${Math.max(8, top + 8)}px`);
-    if (el.matches(':popover-open')) el.hidePopover();
+    closePopover(el);
     el.showPopover();
     el.getBoundingClientRect(); // start the fade from hidden
   }
   el.classList.add('show');
   toastTimer = window.setTimeout(() => {
     el.classList.remove('show');
-    toastTimer = window.setTimeout(() => el.matches(':popover-open') && el.hidePopover(), 200);
+    toastTimer = window.setTimeout(() => closePopover(el), 200);
   }, ms);
 }
 
@@ -970,7 +998,41 @@ async function init() {
   if (new URLSearchParams(location.search).has('install-sheet')) openInstallSheet();
   // ?whats-new opens What's new straight away, for testing it.
   else if (new URLSearchParams(location.search).has('whats-new')) openNews();
-  else if (firstVisit()) openDialog('dlg-help');
+  else if (firstVisit()) {
+    void offerDeviceLanguage();
+    openDialog('dlg-help');
+  }
+}
+
+/**
+ * A new player whose phone is set to a language we have (say German) gets a
+ * button at the top of How to play, written in that language, to play in it.
+ * English stays the default: nothing changes unless they tap it.
+ */
+async function offerDeviceLanguage() {
+  if (settings.lang || pathLang) return;
+  const code = suggestedLanguage(navigator.languages ?? [navigator.language], LANGUAGES.map((l) => l.code));
+  if (!code) return;
+  const btn = $<HTMLButtonElement>('btn-lang-offer');
+  btn.textContent = await messageIn(code, 'offer.play');
+  btn.lang = code;
+  $('lang-offer').hidden = false;
+  track('lang_offer', { lang: code });
+  btn.addEventListener(
+    'click',
+    () => {
+      track('lang_offer_accepted', { lang: code });
+      $('lang-offer').hidden = true;
+      $<HTMLDialogElement>('dlg-help').close();
+      els.setLang.value = code;
+      els.setLang.dispatchEvent(new Event('change'));
+      if (UI_LANGUAGES.some((l) => l.code === code)) {
+        setUiLang.value = code;
+        setUiLang.dispatchEvent(new Event('change'));
+      }
+    },
+    { once: true },
+  );
 }
 
 function showVersion() {
