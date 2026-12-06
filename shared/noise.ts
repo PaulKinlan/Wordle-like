@@ -23,7 +23,8 @@ export function isOpaqueError(message: string | null | undefined, file: string |
 /** A stack whose first frame isn't in a file: code injected into the page (eval'd, an extension wrapper). */
 export function isInjectedStack(stack: string | null | undefined): boolean {
   const first = (stack ?? '').split('\n').find((l) => /^\s*at\s/.test(l) || /@/.test(l));
-  return !!first && /<anonymous>|\(eval |^\s*at eval /.test(first);
+  // The location, not the function name: "at Foo.<anonymous> (/assets/x.js:1:2)" is ours.
+  return !!first && /(\(|@|at )<anonymous>:\d|\(eval |^\s*at eval /.test(first);
 }
 
 /**

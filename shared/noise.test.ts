@@ -19,6 +19,7 @@ describe('telemetry noise', () => {
     expect(isInjectedStack('Error: Rejected\n    at ServiceWorkerContainer.<anonymous> (<anonymous>:572:449)\n    at /assets/index.js:12:2040')).toBe(true);
     expect(isInjectedStack('Error: boom\n    at /assets/index.js:11:11156')).toBe(false);
     expect(isInjectedStack(undefined)).toBe(false);
+    expect(isInjectedStack('Error: boom\n    at HTMLButtonElement.<anonymous> (/assets/index-abc.js:5:47)')).toBe(false);
   });
 
   it('drops inline, eval and foreign Trusted Types reports, keeps the rest', () => {

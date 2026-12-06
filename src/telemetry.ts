@@ -83,7 +83,9 @@ function watchVitals() {
   // its load timings say nothing about what players see, so like Google's
   // web-vitals library, only count load timings for pages that were visible.
   const visibility = performance.getEntriesByType?.('visibility-state') ?? [];
-  let hiddenAt = document.visibilityState === 'hidden' || visibility[0]?.name === 'hidden' ? 0 : Infinity;
+  // The first time the page was hidden, even if it's visible again by now.
+  const firstHidden = visibility.find((e) => e.name === 'hidden');
+  let hiddenAt = firstHidden?.startTime ?? (document.visibilityState === 'hidden' ? 0 : Infinity);
   addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') hiddenAt = Math.min(hiddenAt, performance.now());
   }, true);
