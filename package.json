@@ -15,9 +15,9 @@
     "cf-typegen": "wrangler types"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.69.1",
+    "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "^5.20261114.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "dictionary-br": "^2.0.0",
     "dictionary-ca": "^3.0.0",
     "dictionary-cy": "^2.0.0",
@@ -38,8 +38,8 @@
     "kotobako-data": "^26.7.19",
     "nspell": "^2.1.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "wordlist-english": "^1.2.1",
     "wrangler": "^4.162.0"
   },
