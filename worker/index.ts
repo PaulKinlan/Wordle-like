@@ -22,7 +22,7 @@
 //
 // Observability, see telemetry.ts:
 //   POST /telemetry, POST /reports, GET /telemetry/summary, and GET /health
-import { checkHardMode, describeViolation, evaluate, normalizeWord, statusAfter, type Mark } from '../shared/game';
+import { checkHardMode, describeViolation, evaluate, hintLetter, normalizeWord, statusAfter, type Mark } from '../shared/game';
 import { getLanguage, LANGUAGES } from '../shared/languages';
 import { D1AnswerStore, type AnswerStore } from './answers';
 import { dailyIndex, dailyNumber, newRandomToken, parsePuzzleId, randomIndex } from './puzzles';
@@ -114,6 +114,21 @@ export async function handleApi(request: Request, answers: AnswerStore, onEvent:
     if (!ref || ref.kind === 'daily') return error(400, 'bad_puzzle', 'Only an unlimited word can be skipped');
     onEvent({ kind: 'game_skip', name: 'unlimited', message: lang.code, detail: { hard: ref.hard } });
     return json({ answer: await answerFor(ref) });
+  }
+
+  // One letter that's in the word and that the guesses so far haven't found,
+  // never where it goes. The game allows one per game and stops counting it
+  // in stats; the server only gives the letter.
+  if (action === 'hint' && method === 'POST') {
+    const body: { puzzle?: unknown; guesses?: unknown } = await readObject(request);
+    const ref = parsePuzzleId(body.puzzle);
+    if (!ref) return error(400, 'bad_puzzle', 'Unknown puzzle');
+    const raw = Array.isArray(body.guesses) ? body.guesses.slice(0, lang.maxGuesses) : [];
+    const guesses = raw.map((g) => (typeof g === 'string' && g.length <= MAX_GUESS_CHARS ? normalizeWord(g, lang.code) : ''));
+    const target = normalizeWord(await answerFor(ref), lang.code);
+    const mode = ref.kind === 'daily' ? 'daily' : 'unlimited';
+    onEvent({ kind: 'game_hint', name: mode, value: guesses.length, message: lang.code, detail: { hard: ref.hard } });
+    return json({ letter: hintLetter(target, guesses) });
   }
 
   if (action === 'play' && method === 'POST') {

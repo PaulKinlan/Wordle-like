@@ -175,9 +175,10 @@ function setTile(t: HTMLDivElement, letter: string, state: Mark | 'filled' | '',
 }
 
 /** Shows which letters have been tried, without being a keyboard. */
-export function renderTracker(el: HTMLElement, alphabet: string[], rows: Row[]) {
+/** `hint` is the letter a hint gave this game, if any: it gets a soft glow. */
+export function renderTracker(el: HTMLElement, alphabet: string[], rows: Row[], hint?: string) {
   const { best } = letterHints(rows);
-  trackerListener?.(tileLocale, best);
+  trackerListener?.(tileLocale, best, hint);
   el.classList.toggle('dense', alphabet.length > 40);
   if (el.childElementCount !== alphabet.length) {
     el.replaceChildren(
@@ -197,7 +198,7 @@ export function renderTracker(el: HTMLElement, alphabet: string[], rows: Row[]) 
   }
   [...el.children].forEach((s, i) => {
     const mark = best.get(alphabet[i]);
-    s.className = mark ?? '';
+    s.className = (mark ?? '') + (hint && alphabet[i] === hint ? ' hinted' : '');
     if (letterTip) {
       const letter = toUpper(alphabet[i]);
       s.setAttribute('aria-label', tr(`tracker.${mark ?? 'untried'}`, { letter }));
@@ -224,7 +225,7 @@ letterTip?.addEventListener('interest', (e) => {
   }
 });
 
-let trackerListener: ((lang: string, best: Map<string, Mark>) => void) | undefined;
+let trackerListener: ((lang: string, best: Map<string, Mark>, hint?: string) => void) | undefined;
 
 /** Called whenever the used letters are redrawn: the on-screen keyboard colours its keys from it. */
 export function onTrackerUpdate(fn: typeof trackerListener) {

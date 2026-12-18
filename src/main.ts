@@ -44,6 +44,8 @@ const els = {
   subtitle: $('subtitle'),
   btnSkip: $<HTMLButtonElement>('btn-skip'),
   btnSkipText: $('btn-skip-text'),
+  btnHint: $<HTMLButtonElement>('btn-hint'),
+  hintChip: $('hint-chip'),
   result: $('result'),
   resultText: $('result-text'),
   btnNew: $<HTMLButtonElement>('btn-new'),
@@ -94,9 +96,9 @@ const entry = new NativeEntry({
 
 // The game's own keyboard (Settings, off by default). Shown only while typing is possible.
 const osk = new OnScreenKeyboard($('osk'), entry);
-onTrackerUpdate((code, best) => {
+onTrackerUpdate((code, best, hint) => {
   osk.setLanguage(code);
-  osk.paint(best);
+  osk.paint(best, hint);
 });
 function syncOsk() {
   const on = settings.onScreenKeyboard === true;
@@ -123,6 +125,7 @@ const race = new RaceClient({
   setSubtitle: (text) => {
     els.subtitle.textContent = text;
     showSkip(false);
+    showHint();
   },
   describeViolation: (v) => describeViolation(v),
   words: (code) => words.get(code),
@@ -347,12 +350,13 @@ function draw(skipTracker = false) {
       : `${t('sub.unlimited')}${langLabel}${hardLabel}`;
   syncHardSetting();
   showSkip(game.mode === 'unlimited' && playing);
+  showHint();
 }
 
 function drawTracker() {
   if (!game || race.isActive) return;
   const alphabet = [...(getLanguage(game.lang)?.alphabet ?? 'abcdefghijklmnopqrstuvwxyz')];
-  renderTracker(els.tracker, alphabet, game.rows);
+  renderTracker(els.tracker, alphabet, game.rows, game.hint);
 }
 
 let countdown: number | undefined;
@@ -365,6 +369,8 @@ function showResult() {
   const g = game;
   const word = upperWord(g.answer ?? '', g.lang);
   const outcome = g.status === 'won' ? t('result.solved', { n: g.rows.length, max: g.maxGuesses }) : t('result.was', { word });
+  // A hinted game says so, since it's missing from the stats.
+  const hinted = g.hint ? ` ${t('result.hinted')}` : '';
   if (g.mode === 'daily') {
     els.btnNew.textContent = t('playUnlimited');
     const stats = loadStats(g.lang, g.mode, g.hard, g.maxGuesses);
@@ -376,13 +382,13 @@ function showResult() {
         if (game === g && !race.isActive && !document.querySelector('dialog[open]')) void startMode('daily');
         return;
       }
-      els.resultText.textContent = `${outcome}${fire ? ` ${fire}.` : ''} ${t('result.next', { time: untilMidnight() })}`;
+      els.resultText.textContent = `${outcome}${fire ? ` ${fire}.` : ''}${hinted} ${t('result.next', { time: untilMidnight() })}`;
     };
     tick();
     countdown = window.setInterval(tick, 1000);
   } else {
     els.btnNew.textContent = t('newWord');
-    els.resultText.textContent = g.status === 'won' ? `${outcome} ${t('result.was', { word })}` : outcome;
+    els.resultText.textContent = (g.status === 'won' ? `${outcome} ${t('result.was', { word })}` : outcome) + hinted;
   }
 }
 
@@ -480,7 +486,8 @@ function openStats() {
     }),
   );
   const max = Math.max(1, ...s.dist);
-  const highlight = game.status === 'won' ? game.rows.length - 1 : -1;
+  // A hinted win isn't in the chart, so there's no bar of its own to light up.
+  const highlight = game.status === 'won' && !game.hint ? game.rows.length - 1 : -1;
   $('stats-dist').replaceChildren(
     ...s.dist.map((n, i) => {
       const row = document.createElement('div');
@@ -593,6 +600,51 @@ els.btnSkip.addEventListener('click', async () => {
     toast(e instanceof ApiError && e.code === 'offline' ? t('err.offline') : t('err.generic'));
   } finally {
     skipping = false;
+  }
+});
+
+// Hint: one letter that's in the word, once per game, in Daily and Unlimited
+// (never in a race). It asks first, because a hinted game counts in no stat
+// and ends the streak (Paul's choice). Afterwards a small chip on this line
+// shows the letter, and the letter strip and the game's keyboard glow it.
+let hinting = false;
+
+function showHint() {
+  const g = race.isActive ? null : game;
+  els.btnHint.hidden = !g || g.status !== 'playing' || !!g.hint;
+  els.hintChip.hidden = !g?.hint;
+  if (g?.hint) {
+    const letter = toUpper(g.hint);
+    els.hintChip.textContent = `💡 ${letter}`;
+    els.hintChip.setAttribute('aria-label', t('hint.chip', { letter }));
+  }
+}
+
+els.btnHint.addEventListener('click', () => {
+  const g = game;
+  if (!g || g.status !== 'playing' || g.hint || race.isActive) return;
+  track('hint_open', { guesses: g.rows.length });
+  void openDialog('dlg-hint');
+});
+
+$<HTMLDialogElement>('dlg-hint').addEventListener('close', async (e) => {
+  const dlg = e.target as HTMLDialogElement;
+  const g = game;
+  if (dlg.returnValue !== 'use' || !g || g.status !== 'playing' || g.hint || race.isActive || hinting) return;
+  hinting = true;
+  try {
+    const { letter } = await api.hint(g.lang, g.puzzle, g.rows.map((r) => r.guess));
+    g.hint = letter;
+    saveGame(g);
+    track('hint_used', { guesses: g.rows.length });
+    if (game !== g) return;
+    draw();
+    toast(t('hint.toast', { letter: toUpper(letter) }), 2500);
+    entry.focus(true);
+  } catch (err) {
+    toast(err instanceof ApiError && err.code === 'offline' ? t('err.offline') : t('err.generic'));
+  } finally {
+    hinting = false;
   }
 });
 

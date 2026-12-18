@@ -12,7 +12,7 @@ function title(game: SavedGame) {
   const score = game.status === 'won' ? String(game.rows.length) : 'X';
   const which = game.mode === 'daily' ? `#${game.number ?? '?'}` : 'Unlimited';
   const lang = game.lang && game.lang !== 'en' ? ` ${game.lang.toUpperCase()}` : '';
-  return `${APP_NAME}${lang} ${which} ${score}/${game.maxGuesses}${game.hard ? ' (hard)' : ''}`;
+  return `${APP_NAME}${lang} ${which} ${score}/${game.maxGuesses}${game.hard ? ' (hard)' : ''}${game.hint ? ' 💡' : ''}`;
 }
 
 /** "🔥 5 day streak" for daily games with a streak of 2 or more. */
@@ -114,7 +114,7 @@ async function htmlCard(game: SavedGame, highContrast: boolean, labels: CardLabe
   const card = el('div', 'share-card' + (highContrast ? ' contrast' : ''));
   card.setAttribute('drawable', '');
   const which = game.mode === 'daily' ? `No. ${game.number ?? '?'}` : 'Unlimited';
-  const extras = [game.lang !== 'en' ? game.lang.toUpperCase() : '', game.hard ? 'Hard' : ''].filter(Boolean);
+  const extras = [game.lang !== 'en' ? game.lang.toUpperCase() : '', game.hard ? 'Hard' : '', game.hint ? '💡' : ''].filter(Boolean);
   const grid = el('div', 'share-grid');
   const gap = 14;
   grid.style.setProperty('--cols', String(game.wordLength));
@@ -184,7 +184,7 @@ async function drawnCard(game: SavedGame, highContrast: boolean, labels: CardLab
   ctx.font = font(800, 64);
   ctx.fillText(APP_NAME, W / 2, 120);
   const which = game.mode === 'daily' ? `No. ${game.number ?? '?'}` : 'Unlimited';
-  const extras = [game.lang !== 'en' ? game.lang.toUpperCase() : '', game.hard ? 'Hard' : ''].filter(Boolean);
+  const extras = [game.lang !== 'en' ? game.lang.toUpperCase() : '', game.hard ? 'Hard' : '', game.hint ? '💡' : ''].filter(Boolean);
   ctx.fillStyle = '#6b6f78';
   ctx.font = font(600, 36);
   ctx.fillText([which, ...extras].join('  ·  '), W / 2, 178);
