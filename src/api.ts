@@ -53,6 +53,9 @@ export const api = {
   /** Unlimited only: gives up on this word and returns what it was. */
   skip: (lang: string, puzzle: string) =>
     call<{ answer: string }>(`${lang}/skip`, { method: 'POST', body: JSON.stringify({ puzzle }) }),
+  /** One letter that's in the word (not where it goes); one per game, and the game then isn't counted. */
+  hint: (lang: string, puzzle: string, guesses: string[]) =>
+    call<{ letter: string }>(`${lang}/hint`, { method: 'POST', body: JSON.stringify({ puzzle, guesses }) }),
   play: (lang: string, puzzle: string, guesses: string[]) =>
     call<PlayResult>(`${lang}/play`, { method: 'POST', body: JSON.stringify({ puzzle, guesses }) }),
 };

@@ -32,6 +32,17 @@ export interface ChangeDay {
 
 export const CHANGELOG: ChangeDay[] = [
   {
+    date: '2026-12-18',
+    entries: [
+      {
+        title: 'Stuck? Use a hint',
+        text: "Tap 💡 Hint beside the date to see one letter that's in the word (not where it goes). You get one per game, in Daily and Unlimited. A hinted game isn't counted in your stats and ends your streak, and the game asks before it gives you the letter. The letter stays on screen in a small chip and glows on the letter strip.",
+        prs: [46],
+      },
+    ],
+    behind: 'The stats now count how often hints are used.',
+  },
+  {
     date: '2026-12-06',
     entries: [
       {

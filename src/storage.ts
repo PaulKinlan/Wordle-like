@@ -33,6 +33,8 @@ export interface SavedGame {
   rows: Row[];
   status: GameStatus;
   answer?: string;
+  /** The letter a hint gave, once one has been used. A hinted game counts in no stat and ends the streak. */
+  hint?: string;
 }
 
 export interface Stats {
@@ -84,6 +86,13 @@ export const loadStats = (lang: string, mode: Mode, hard: boolean, maxGuesses: n
 /** Records a finished game once and returns the updated stats. */
 export function recordResult(game: SavedGame): Stats {
   const s = loadStats(game.lang, game.mode, game.hard, game.maxGuesses);
+  if (game.hint) {
+    // Not played, not won, no bar in the chart: only the streak notices (Paul's choice).
+    s.streak = 0;
+    if (game.number !== undefined) s.lastNumber = game.number;
+    write(`stats:${game.lang}:${variant(game.mode, game.hard)}`, s);
+    return s;
+  }
   const won = game.status === 'won';
   s.played++;
   if (won) {

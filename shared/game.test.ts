@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHardMode, evaluate, normalizeWord, statusAfter } from './game';
+import { checkHardMode, evaluate, hintLetter, normalizeWord, statusAfter } from './game';
 import { orderLanguages } from './languages';
 
 const m = (s: string) =>
@@ -103,5 +103,25 @@ describe('Korean jamo', () => {
     expect(normalizeWord('과일', 'ko')).toBe('ㄱㅗㅏㅇㅣㄹ');
     expect(normalizeWord('ㄱㅗㅏㅇㅣㄹ', 'ko')).toBe('ㄱㅗㅏㅇㅣㄹ');
     expect(evaluate(normalizeWord('한국', 'ko'), normalizeWord('한글', 'ko'))).toEqual(['correct', 'correct', 'correct', 'correct', 'absent', 'absent']);
+  });
+});
+
+describe('hint letter', () => {
+  const all = (answer: string, guesses: string[]) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 10; i++) seen.add(hintLetter(answer, guesses, () => i));
+    return [...seen].sort();
+  };
+  it('gives a letter in the word that no guess has found yet', () => {
+    expect(all('crane', [])).toEqual(['a', 'c', 'e', 'n', 'r']);
+    // "trace" finds r, a, c, e (in some column): only n is left.
+    expect(all('crane', ['trace'])).toEqual(['n']);
+  });
+  it("falls back to a letter that isn't green yet once all have shown up", () => {
+    // "nacer" turns every letter yellow; "crate" places all but the n.
+    expect(all('crane', ['nacer', 'crate'])).toEqual(['n']);
+  });
+  it('ignores guesses of the wrong length', () => {
+    expect(all('crane', ['cr'])).toEqual(['a', 'c', 'e', 'n', 'r']);
   });
 });

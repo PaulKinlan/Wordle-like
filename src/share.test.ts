@@ -25,6 +25,10 @@ describe('shareText', () => {
     expect(text).toBe('Letterle #1 2/6 (hard)\n\n⬛🟩⬛⬛🟨\n🟩🟩🟩🟩🟩\n\nhttps://example.dev');
     expect(text).not.toMatch(/crane|brief/i);
   });
+  it('marks a hinted game with a bulb, never the letter', () => {
+    const text = shareText({ ...game, hint: 'b' }, false, 'u');
+    expect(text.split('\n')[0]).toBe('Letterle #1 2/6 (hard) 💡');
+  });
   it('marks a loss with X and uses high contrast squares', () => {
     const text = shareText({ ...game, status: 'lost', hard: false, mode: 'unlimited' }, true, 'u');
     expect(text.split('\n')[0]).toBe('Letterle Unlimited X/6');
