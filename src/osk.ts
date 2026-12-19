@@ -55,11 +55,11 @@ export class OnScreenKeyboard {
     this.el.replaceChildren(...rows);
   }
 
-  /** Colours each key by the best mark its letter has had. */
-  paint(best: Map<string, Mark>) {
+  /** Colours each key by the best mark its letter has had; the hint letter, if any, glows. */
+  paint(best: Map<string, Mark>, hint?: string) {
     for (const [ch, key] of this.keys) {
       const mark = best.get(ch);
-      key.className = 'osk-key' + (mark ? ' ' + mark : '');
+      key.className = 'osk-key' + (mark ? ' ' + mark : '') + (ch === hint ? ' hinted' : '');
       key.setAttribute('aria-label', mark ? `${toUpper(ch)}, ${tr(`tile.${mark}`)}` : toUpper(ch));
     }
   }

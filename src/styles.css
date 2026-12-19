@@ -293,6 +293,27 @@ button {
   color: var(--present);
 }
 
+/* The hint, once used: the letter, quietly, for the rest of the game. */
+.hint-chip {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--text);
+  background: color-mix(in srgb, var(--present) 22%, transparent);
+}
+
+.hint-warn {
+  color: var(--present);
+  font-weight: 600;
+}
+
+/* The hint letter in the letter strip and on the game's keyboard: a soft ring. */
+.tracker > .hinted,
+.osk-key.hinted {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--present) 70%, transparent);
+}
+
 /* ------------------------------------------------------------ board */
 
 .main {

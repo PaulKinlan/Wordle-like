@@ -132,3 +132,28 @@ export function statusAfter(marks: Mark[][], maxGuesses: number): GameStatus {
   if (last && last.every((m) => m === 'correct')) return 'won';
   return marks.length >= maxGuesses ? 'lost' : 'playing';
 }
+
+/**
+ * The letter a hint gives away: one that is in the answer but that no guess
+ * has turned yellow or green yet. If every letter has shown up somewhere,
+ * one that isn't green in its own column yet. Only the letter is given, not
+ * where it goes. Works per tile, so a Welsh digraph or a Korean jamo is one
+ * letter. `pick` chooses among the candidates (random on the server).
+ */
+export function hintLetter(answer: string, guesses: string[], pick: (n: number) => number = (n) => Math.floor(Math.random() * n)): string {
+  const a = [...answer];
+  const found = new Set<string>();
+  const placed = new Set<number>();
+  for (const guess of guesses) {
+    if ([...guess].length !== a.length) continue;
+    const marks = evaluate(guess, answer);
+    [...guess].forEach((ch, i) => {
+      if (marks[i] !== 'absent') found.add(ch);
+      if (marks[i] === 'correct') placed.add(i);
+    });
+  }
+  let options = [...new Set(a.filter((ch) => !found.has(ch)))];
+  if (!options.length) options = [...new Set(a.filter((_, i) => !placed.has(i)))];
+  if (!options.length) options = [...new Set(a)];
+  return options[Math.min(options.length - 1, Math.max(0, pick(options.length)))];
+}

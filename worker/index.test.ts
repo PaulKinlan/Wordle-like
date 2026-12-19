@@ -73,6 +73,20 @@ describe('API', () => {
     expect((await skip('dh:2026-11-14')).status).toBe(400);
   });
 
+  it('gives one letter of the word as a hint, without its place', async () => {
+    const hint = (body: object) =>
+      call('/api/v1/en/hint', { method: 'POST', body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: (await r.json()) as any }));
+    const puzzle = 'd:2026-11-14';
+    const answer = (await play({ puzzle, guesses: Array(6).fill('fuzzy') })).body.answer as string;
+    const h = await hint({ puzzle, guesses: [] });
+    expect(h.status).toBe(200);
+    expect(Object.keys(h.body)).toEqual(['letter']);
+    expect(answer).toContain(h.body.letter);
+    expect((await hint({ puzzle: 'nope', guesses: [] })).status).toBe(400);
+    // Junk guesses are ignored rather than refused.
+    expect((await hint({ puzzle, guesses: [42, 'x'.repeat(500)] })).status).toBe(200);
+  });
+
   it('scores guesses, then reveals the answer when the game ends', async () => {
     const puzzle = 'd:2026-11-14';
     const first = await play({ puzzle, guesses: ['crane'] });
